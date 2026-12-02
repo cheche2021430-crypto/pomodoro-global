@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>番茄鐘 — 時間到，讓整個桌面都知道</title>
+<meta name="description" content="一個不用開瀏覽器的 Windows 番茄鐘。全域置頂彈窗、簡繁切換、倒數不被誤觸重置。免安裝、不連網、免費使用。">
+<meta name="theme-color" content="#fbf8f4">
+<meta property="og:type" content="website">
+<meta property="og:title" content="番茄鐘 — 時間到，讓整個桌面都知道">
+<meta property="og:description" content="Windows 全域番茄鐘：時間到在最上層彈窗提醒，縮到系統匣也照樣計時。免安裝、不連網。">
+<meta property="og:image" content="assets/main-window-hant.png">
+<link rel="icon" href="assets/main-window-hant.png">
+<style>
+  :root {
+    --paper: #fbf8f4;
+    --paper-deep: #f4efe7;
+    --ink: #211d19;
+    --ink-soft: #5d554b;
+    --ink-faint: #6f665b;
+    --line: #e6dfd5;
+    --card: #ffffff;
+    --tomato: #e5533d;
+    --tomato-dark: #c9402c;
+    --tomato-soft: #f8d9d2;
+    --sage: #237a58;
+    --radius: 14px;
+    --serif: "Iowan Old Style", "Palatino Linotype", "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+    --sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Segoe UI", system-ui, sans-serif;
+    --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 16px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  a { color: inherit; }
+
+  img { max-width: 100%; height: auto; }
+
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 16px;
+    border-radius: 0 0 8px 0;
+    z-index: 100;
+  }
+  .skip:focus { left: 0; }
+
+  :focus-visible {
+    outline: 3px solid var(--tomato);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .wrap {
+    width: min(1120px, 100% - 48px);
+    margin-inline: auto;
+  }
+
+  /* ---------- header ---------- */
+  .site-head {
+    border-bottom: 1px solid var(--line);
+    background: color-mix(in srgb, var(--paper) 88%, transparent);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    backdrop-filter: blur(10px);
+  }
+  .head-row {
+    display: flex;
+    align-items: center;
+    gap: 28px;
+    min-height: 66px;
+  }
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    text-decoration: none;
+    font-weight: 700;
+    letter-spacing: -.01em;
+    white-space: nowrap;
+  }
+  .brand svg { display: block; }
+  .nav {
+    display: flex;
+    gap: 24px;
+    margin-left: auto;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+  .nav a {
+    text-decoration: none;
+    padding: 4px 0;
+    border-bottom: 1px solid transparent;
+  }
+  .nav a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+  .lang {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    overflow: hidden;
+    background: var(--card);
+  }
+  .lang button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--ink-faint);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 9px;
+    cursor: pointer;
+    line-height: 1.4;
+  }
+  .lang button[aria-pressed="true"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.02fr .98fr;
+    gap: 56px;
+    align-items: center;
+    padding: 84px 0 76px;
+    position: relative;
+    z-index: 0;
+  }
+  .hero::before {
+    content: "";
+    position: absolute;
+    right: -130px;
+    top: 20px;
+    width: 420px;
+    height: 420px;
+    border-radius: 50%;
+    background: var(--paper-deep);
+    z-index: -1;
+  }
+  .eyebrow {
+    margin: 0 0 18px;
+    font-size: 12px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--tomato-dark);
+    font-weight: 700;
+  }
+  h1 {
+    margin: 0 0 22px;
+    font-family: var(--serif);
+    font-size: clamp(2.5rem, 4.2vw, 3.45rem);
+    line-height: 1.18;
+    letter-spacing: -.025em;
+    font-weight: 700;
+    text-wrap: balance;
+  }
+  h1 .accent {
+    color: var(--tomato);
+    box-shadow: inset 0 -0.12em 0 var(--tomato-soft);
+  }
+  .lede {
+    margin: 0 0 30px;
+    font-size: 17px;
+    line-height: 1.8;
+    color: var(--ink-soft);
+    max-width: 33em;
+  }
+  .cta-row {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    min-height: 50px;
+    padding: 0 24px;
+    border-radius: 10px;
+    background: var(--tomato);
+    color: #fff;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 15px;
+    border: 1px solid var(--tomato-dark);
+    box-shadow: 0 1px 0 rgba(0,0,0,.06);
+    transition: transform .15s ease, background .15s ease;
+  }
+  .btn:hover { background: var(--tomato-dark); transform: translateY(-1px); }
+  .link {
+    text-decoration: none;
+    font-size: 14px;
+    color: var(--ink-soft);
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 2px;
+  }
+  .link:hover { color: var(--ink); border-bottom-color: var(--ink); }
+  .meta {
+    margin: 18px 0 0;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  .note {
+    margin: 7px 0 0;
+    font-size: 12.5px;
+    color: var(--sage);
+  }
+
+  .hero-copy { min-width: 0; }
+  .hero-visual {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    padding: 10px 0 26px;
+    min-width: 0;
+  }
+  .hero-shot {
+    width: min(320px, 100%);
+    border-radius: 16px;
+    border: 1px solid var(--line);
+    box-shadow: 0 24px 48px -22px rgba(54, 36, 24, .35);
+    background: #fff;
+  }
+  .hero-pop {
+    position: absolute;
+    left: max(0px, calc(50% - 250px));
+    bottom: 0;
+    width: 216px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    box-shadow: 0 18px 34px -18px rgba(54, 36, 24, .4);
+    background: #fff;
+  }
+
+  /* ---------- shared section bits ---------- */
+  section { scroll-margin-top: 84px; }
+  .section-label {
+    margin: 0 0 14px;
+    font-size: 11px;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--ink-faint);
+    font-weight: 700;
+  }
+  .section-label .num { color: var(--tomato); }
+  h2 {
+    margin: 0 0 14px;
+    font-family: var(--serif);
+    font-size: clamp(1.75rem, 3.2vw, 2.5rem);
+    line-height: 1.25;
+    letter-spacing: -.02em;
+    font-weight: 700;
+  }
+  .section-lead {
+    margin: 0 0 40px;
+    max-width: 38em;
+    color: var(--ink-soft);
+    font-size: 15.5px;
+  }
+
+  /* ---------- features ---------- */
+  .features {
+    padding: 70px 0 76px;
+    border-top: 1px solid var(--line);
+  }
+  .feature-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 56px;
+    row-gap: 0;
+  }
+  .feature {
+    display: grid;
+    grid-template-columns: 38px 1fr;
+    gap: 16px;
+    padding: 24px 0;
+    border-top: 1px solid var(--line);
+  }
+  .feature:nth-child(-n+2) { border-top: 0; }
+  .feature-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: var(--paper-deep);
+    display: grid;
+    place-items: center;
+    color: var(--tomato-dark);
+  }
+  .feature h3 {
+    margin: 0 0 5px;
+    font-size: 16px;
+    letter-spacing: -.01em;
+  }
+  .feature p {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ink-soft);
+  }
+
+  /* ---------- download ---------- */
+  .download { padding: 20px 0 76px; }
+  .download-panel {
+    display: grid;
+    grid-template-columns: 1.1fr .9fr;
+    gap: 48px;
+    padding: 44px;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: var(--paper);
+    position: relative;
+    overflow: hidden;
+  }
+  .download-panel::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: var(--tomato);
+  }
+  .download-panel h2 { color: var(--paper); margin-bottom: 12px; }
+  .download-panel .section-label { color: #a99f92; }
+  .download-panel .section-label .num { color: #ff8b76; }
+  .download-main p { color: #cfc6ba; font-size: 15px; margin: 0 0 26px; max-width: 30em; }
+  .btn-on-dark {
+    background: var(--tomato);
+    border-color: #ff8b76;
+  }
+  .btn-on-dark:hover { background: #f06850; }
+  .download-meta {
+    margin: 13px 0 0 !important;
+    font-size: 12px !important;
+    color: #a99f92 !important;
+    font-variant-numeric: tabular-nums;
+  }
+  .download-main { min-width: 0; }
+  .download-side {
+    border-left: 1px solid #3a342c;
+    padding-left: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+  }
+  .sha-label {
+    margin: 0 0 7px;
+    font-size: 11px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    color: #a99f92;
+  }
+  .sha-row {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .sha-row code {
+    width: 100%;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #efe8dd;
+    background: #2c2721;
+    border: 1px solid #3a342c;
+    border-radius: 7px;
+    padding: 7px 9px;
+    word-break: break-all;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+  }
+  .copy {
+    align-self: flex-start;
+    appearance: none;
+    border: 1px solid #4a4339;
+    background: transparent;
+    color: #e6ded2;
+    font: inherit;
+    font-size: 12px;
+    padding: 7px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+  }
+  .copy:hover { background: #2c2721; }
+  .copy-state { font-size: 12px; color: #8fd3b4; min-height: 1em; }
+  .req h3 {
+    margin: 0 0 5px;
+    font-size: 13px;
+    letter-spacing: .04em;
+    color: #cfc6ba;
+    font-weight: 600;
+  }
+  .req p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: #a99f92;
+  }
+  .license { margin: 0; font-size: 11.5px; color: #a99f92; }
+
+  /* ---------- smartscreen ---------- */
+  .smart { padding: 0 0 76px; }
+  .smart-box {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 44px;
+    padding: 36px 40px;
+    border: 1px solid var(--line);
+    border-left: 4px solid var(--tomato);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    background: var(--card);
+  }
+  .smart-box h2 { font-size: 1.55rem; }
+  .smart-box p { color: var(--ink-soft); font-size: 14.5px; margin: 0 0 12px; }
+  .smart-box .small { font-size: 12.5px; color: var(--ink-faint); margin: 0; }
+  .steps {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    justify-content: center;
+  }
+  .steps li {
+    display: grid;
+    grid-template-columns: 28px 1fr;
+    gap: 13px;
+    align-items: center;
+  }
+  .steps .n {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--tomato-soft);
+    color: var(--tomato-dark);
+    display: grid;
+    place-items: center;
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+  .steps p { margin: 0; font-size: 14px; color: var(--ink); }
+  .steps code {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    background: var(--paper-deep);
+    border-radius: 5px;
+    padding: 2px 6px;
+  }
+
+  /* ---------- faq ---------- */
+  .faq {
+    padding: 0 0 88px;
+    border-top: 1px solid var(--line);
+    padding-top: 64px;
+  }
+  .faq details {
+    border-bottom: 1px solid var(--line);
+    padding: 18px 0;
+  }
+  .faq details:first-of-type { border-top: 1px solid var(--line); }
+  .faq summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    font-size: 15.5px;
+    font-weight: 600;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after {
+    content: "+";
+    font-family: var(--sans);
+    font-size: 20px;
+    font-weight: 400;
+    color: var(--ink-faint);
+    flex: 0 0 auto;
+    transition: transform .15s ease;
+  }
+  .faq details[open] summary::after { content: "−"; }
+  .faq details p {
+    margin: 12px 0 0;
+    max-width: 60em;
+    color: var(--ink-soft);
+    font-size: 14px;
+    line-height: 1.8;
+  }
+
+  /* ---------- footer ---------- */
+  .site-foot {
+    border-top: 1px solid var(--line);
+    padding: 30px 0 42px;
+  }
+  .foot-row {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    flex-wrap: wrap;
+    font-size: 12.5px;
+    color: var(--ink-faint);
+  }
+  .foot-brand { display: flex; align-items: center; gap: 9px; color: var(--ink-soft); }
+  .foot-links { display: flex; gap: 18px; flex-wrap: wrap; }
+  .foot-links a { text-decoration: none; border-bottom: 1px solid var(--line); }
+  .foot-links a:hover { color: var(--ink); border-bottom-color: var(--ink); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; gap: 44px; padding: 60px 0 56px; }
+    .hero::before { display: none; }
+    .hero-visual { justify-content: flex-start; padding-left: 18px; }
+    .hero-pop { left: 250px; }
+    .download-panel { grid-template-columns: 1fr; gap: 34px; padding: 34px; }
+    .download-side { border-left: 0; border-top: 1px solid #3a342c; padding-left: 0; padding-top: 26px; }
+    .smart-box { grid-template-columns: 1fr; gap: 26px; padding: 30px; }
+  }
+  @media (min-width: 961px) {
+    h1 .accent { white-space: nowrap; }
+  }
+  @media (max-width: 760px) {
+    .nav { display: none; }
+    .head-row { min-height: 60px; gap: 12px; }
+    .lang { margin-left: auto; }
+    .feature-grid { grid-template-columns: 1fr; }
+    .feature:nth-child(2) { border-top: 1px solid var(--line); }
+    .hero-visual { padding-left: 0; }
+    .hero-pop { left: auto; right: 6px; width: 170px; }
+    .hero-shot { width: min(300px, 100%); }
+    .wrap { width: min(1120px, 100% - 36px); }
+    .download-panel { padding: 28px 24px; }
+    .smart-box { padding: 26px 22px; }
+    .foot-row { flex-direction: column; }
+  }
+  @media (max-width: 420px) {
+    .hero { padding-top: 44px; }
+    .cta-row { align-items: stretch; flex-direction: column; gap: 14px; }
+    .btn { width: 100%; }
+    .hero-pop { display: none; }
+    .download-panel { padding: 24px 20px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳至主要內容</a>
+
+<header class="site-head">
+  <div class="wrap head-row">
+    <a class="brand" href="#top" aria-label="番茄鐘首頁">
+      <svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true">
+        <path fill="#3f9b55" d="M32 15c-4-4-9-5-13-4 2 3 5 5 9 6-4 0-7 2-9 5 4 2 9 1 13-2 4 3 9 4 13 2-2-3-5-5-9-5 4-1 7-3 9-6-4-1-9 0-13 4Z"/>
+        <path d="M32 17v-7" fill="none" stroke="#2c7a42" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="32" cy="36" r="21" fill="#e5533d"/>
+        <circle cx="32" cy="38" r="12.5" fill="#fff"/>
+        <path d="M32 30.5v8l5 3.5" fill="none" stroke="#d83f2a" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="32" cy="38" r="1.6" fill="#d83f2a"/>
+      </svg>
+      <span data-i18n="brand">番茄鐘</span>
+    </a>
+
+    <nav class="nav" aria-label="主要導覽">
+      <a href="#features" data-i18n="nav.features">功能</a>
+      <a href="#download" data-i18n="nav.download">下載</a>
+      <a href="#faq" data-i18n="nav.faq">常見問題</a>
+      <a href="https://github.com/cheche2021430-crypto/pomodoro-global" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+
+    <div class="lang" role="group" aria-label="切換語言" data-i18n-aria="aria.lang">
+      <button type="button" data-lang="hans" aria-pressed="false">简</button>
+      <button type="button" data-lang="hant" aria-pressed="true">繁</button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero wrap" id="top">
+    <div class="hero-copy">
+      <p class="eyebrow" data-i18n="hero.eyebrow">Windows 10 / 11 · 免安裝 · 74 KB</p>
+      <h1><span data-i18n="hero.title">時間到，</span><br><span class="accent" data-i18n="hero.title2">讓整個桌面都知道。</span></h1>
+      <p class="lede" data-i18n="hero.desc">一個不用開瀏覽器的番茄鐘。專注與休息時長自己調，倒數結束時在最上層彈窗提醒——就算你已經把它縮到系統匣。</p>
+      <div class="cta-row">
+        <a class="btn" id="downloadBtn" href="https://github.com/cheche2021430-crypto/pomodoro-global/releases/download/v1.0.0/PomodoroGlobal-v1.0.0-win.zip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+          <span data-i18n="hero.cta">下載 Windows 版</span>
+        </a>
+        <a class="link" href="https://github.com/cheche2021430-crypto/pomodoro-global" target="_blank" rel="noopener" data-i18n="hero.secondary">查看原始碼</a>
+      </div>
+      <p class="meta" data-i18n="hero.ctaMeta">v1.0.0 · 74,678 bytes · .zip</p>
+      <p class="note" data-i18n="hero.note">免費使用 · 不連網 · 不收集任何資料</p>
+    </div>
+
+    <div class="hero-visual">
+      <img class="hero-shot" id="heroShot" src="assets/main-window-hant.png" width="425" height="652" alt="番茄鐘主介面" data-i18n-alt="hero.alt">
+      <img class="hero-pop" src="assets/popup.png" width="400" height="250" alt="時間到時的置頂彈窗" data-i18n-alt="popup.alt">
+    </div>
+  </section>
+
+  <section class="features wrap" id="features">
+    <p class="section-label"><span class="num">01</span> / <span data-i18n="nav.features">功能</span></p>
+    <h2 data-i18n="features.title">不是又一個網頁計時器</h2>
+    <p class="section-lead" data-i18n="features.lead">它跑在你的桌面上，而不是某個分頁裡。關掉視窗、縮到系統匣，時間照樣走，提醒照樣來。</p>
+
+    <div class="feature-grid">
+      <article class="feature">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/><path d="M7 9h6"/></svg>
+        </div>
+        <div>
+          <h3 data-i18n="f1.title">全域置頂彈窗</h3>
+          <p data-i18n="f1.body">時間到時，提醒會出現在所有一般視窗之上；就算縮到系統匣，也照樣彈出來。</p>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+        </div>
+        <div>
+          <h3 data-i18n="f2.title">簡繁一鍵切換</h3>
+          <p data-i18n="f2.body">標題、按鈕、系統匣、彈窗全套跟著換，選擇會記住。截圖裡兩套都看得到。</p>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a9 9 0 1 0 9 9"/><path d="M12 7v5l3 2"/><path d="M16 3h5v5"/></svg>
+        </div>
+        <div>
+          <h3 data-i18n="f3.title">倒數不會被誤觸重置</h3>
+          <p data-i18n="f3.body">進行中點「專注」或「休息」不會打斷計時；要換階段，先暫停。這一版把這個老問題修掉了。</p>
+        </div>
+      </article>
+
+      <article class="feature">
+        <div class="feature-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v12H4z"/><path d="M2 20h20"/><path d="M9 9.5 11 12l4-4.5"/></svg>
+        </div>
+        <div>
+          <h3 data-i18n="f4.title">關掉視窗，計時照跑</h3>
+          <p data-i18n="f4.body">按 × 只是收進系統匣；托盤右鍵可以暫停、重置、設定開機啟動，或真正結束。</p>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="download wrap" id="download">
+    <div class="download-panel">
+      <div class="download-main">
+        <p class="section-label"><span class="num">02</span> / <span data-i18n="nav.download">下載</span></p>
+        <h2 data-i18n="download.title">下載 Windows 版</h2>
+        <p data-i18n="download.lead">解壓後直接雙擊，不需要安裝，也不需要管理員權限。整個程式只有一個 exe。</p>
+        <a class="btn btn-on-dark" id="downloadBtn2" href="https://github.com/cheche2021430-crypto/pomodoro-global/releases/download/v1.0.0/PomodoroGlobal-v1.0.0-win.zip">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 21h16"/></svg>
+          <span data-i18n="download.button">下載 ZIP（Windows）</span>
+        </a>
+        <p class="download-meta" data-i18n="download.meta">v1.0.0 · 74,678 bytes · Windows 10 / 11</p>
+      </div>
+
+      <div class="download-side">
+        <div>
+          <p class="sha-label" data-i18n="download.shaTitle">SHA-256</p>
+          <div class="sha-row">
+            <code id="sha">b4d6e2362903a98dd7ccc62357f6f4ef2c62763e5e303ff9d8f560bea55aeb36</code>
+            <button type="button" class="copy" id="copySha" data-i18n="download.copy">複製</button>
+          </div>
+          <p class="copy-state" id="copyState" aria-live="polite"></p>
+        </div>
+
+        <div class="req">
+          <h3 data-i18n="download.reqTitle">系統需求</h3>
+          <p data-i18n="download.reqBody">Windows 10 / 11；.NET Framework 4.8（系統內建）。不寫登錄檔，除非你手動開啟「開機啟動」。</p>
+        </div>
+
+        <p class="license" data-i18n="download.license">授權：免費使用，禁止轉售。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="smart wrap">
+    <div class="smart-box">
+      <div>
+        <p class="section-label"><span class="num">03</span> / SmartScreen</p>
+        <h2 data-i18n="smart.title">第一次打開被 Windows 攔住？</h2>
+        <p data-i18n="smart.lead">程式沒有數位簽章，SmartScreen 會提示「Windows 已保護您的電腦」。這不是報毒，是未簽章小工具的常態。</p>
+        <p class="small" data-i18n="smart.note">不放心？先上傳到 VirusTotal 掃一次，或直接閱讀原始碼。</p>
+      </div>
+      <ol class="steps">
+        <li><span class="n">1</span><p><span data-i18n="smart.step1pre">點</span> <code data-i18n="smart.step1">更多資訊</code></p></li>
+        <li><span class="n">2</span><p><span data-i18n="smart.step2pre">點</span> <code data-i18n="smart.step2">仍要執行</code></p></li>
+        <li><span class="n">3</span><p data-i18n="smart.step3">之後就能正常打開，不會再被攔。</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="faq wrap" id="faq">
+    <p class="section-label"><span class="num">04</span> / FAQ</p>
+    <h2 data-i18n="faq.title">常見問題</h2>
+
+    <details>
+      <summary data-i18n="faq.q1">為什麼沒有安裝檔？</summary>
+      <p data-i18n="faq.a1">這是一個單一 exe 的小工具，解壓即用，不寫入 Program Files，也不需要管理員權限。等之後有數位簽章，再考慮提供安裝版。</p>
+    </details>
+    <details>
+      <summary data-i18n="faq.q2">資料會傳出去嗎？</summary>
+      <p data-i18n="faq.a2">不會。程式不連網、沒有遙測；設定只存在你電腦的 %APPDATA%\PomodoroGlobal\settings.ini。</p>
+    </details>
+    <details>
+      <summary data-i18n="faq.q3">支援 Windows 7 嗎？</summary>
+      <p data-i18n="faq.a3">需要 .NET Framework 4.8。Windows 10 1903 以上與 Windows 11 已內建；Windows 7 / 8.1 需自行安裝。</p>
+    </details>
+    <details>
+      <summary data-i18n="faq.q4">可以拿去販售嗎？</summary>
+      <p data-i18n="faq.a4">不行。可自由使用與原樣分享，但不得販售，或作為付費商品、課程、會員福利的一部分。</p>
+    </details>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <div class="wrap foot-row">
+    <div class="foot-brand">
+      <svg width="18" height="18" viewBox="0 0 64 64" aria-hidden="true">
+        <path fill="#3f9b55" d="M32 15c-4-4-9-5-13-4 2 3 5 5 9 6-4 0-7 2-9 5 4 2 9 1 13-2 4 3 9 4 13 2-2-3-5-5-9-5 4-1 7-3 9-6-4-1-9 0-13 4Z"/>
+        <circle cx="32" cy="36" r="21" fill="#e5533d"/>
+        <circle cx="32" cy="38" r="12.5" fill="#fff"/>
+        <path d="M32 30.5v8l5 3.5" fill="none" stroke="#d83f2a" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <span data-i18n="footer.tag">一個小小的專注工具。</span>
+    </div>
+    <div class="foot-links">
+      <a href="https://github.com/cheche2021430-crypto/pomodoro-global" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/cheche2021430-crypto/pomodoro-global/blob/main/LICENSE" target="_blank" rel="noopener" data-i18n="footer.license">免費使用，禁止轉售</a>
+    </div>
+    <p style="margin:0" data-i18n="footer.made">用 C# 寫成，沒有追蹤、沒有廣告。</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  // 換成你自己的下載位址即可（例如 "/download/PomodoroGlobal-latest-win.zip"）。
+  // 換版本時，記得同步更新 SHA-256、版本號與檔案大小。
+  var DOWNLOAD_URL = "https://github.com/cheche2021430-crypto/pomodoro-global/releases/download/v1.0.0/PomodoroGlobal-v1.0.0-win.zip";
+  var SHA256 = "b4d6e2362903a98dd7ccc62357f6f4ef2c62763e5e303ff9d8f560bea55aeb36";
+
+  var I18N = {
+    hant: {
+      "brand": "番茄鐘",
+      "nav.features": "功能",
+      "nav.download": "下載",
+      "nav.faq": "常見問題",
+      "aria.lang": "切換語言",
+      "lang.hans": "簡",
+      "lang.hant": "繁",
+      "popup.alt": "時間到時的置頂彈窗",
+      "meta.title": "番茄鐘 — 時間到，讓整個桌面都知道",
+      "meta.desc": "一個不用開瀏覽器的 Windows 番茄鐘。全域置頂彈窗、簡繁切換、倒數不被誤觸重置。免安裝、不連網、免費使用。",
+      "hero.eyebrow": "Windows 10 / 11 · 免安裝 · 74 KB",
+      "hero.title": "時間到，",
+      "hero.title2": "讓整個桌面都知道。",
+      "hero.desc": "一個不用開瀏覽器的番茄鐘。專注與休息時長自己調，倒數結束時在最上層彈窗提醒——就算你已經把它縮到系統匣。",
+      "hero.cta": "下載 Windows 版",
+      "hero.secondary": "查看原始碼",
+      "hero.ctaMeta": "v1.0.0 · 74,678 bytes · .zip",
+      "hero.note": "免費使用 · 不連網 · 不收集任何資料",
+      "hero.alt": "番茄鐘主介面",
+      "features.title": "不是又一個網頁計時器",
+      "features.lead": "它跑在你的桌面上，而不是某個分頁裡。關掉視窗、縮到系統匣，時間照樣走，提醒照樣來。",
+      "f1.title": "全域置頂彈窗",
+      "f1.body": "時間到時，提醒會出現在所有一般視窗之上；就算縮到系統匣，也照樣彈出來。",
+      "f2.title": "簡繁一鍵切換",
+      "f2.body": "標題、按鈕、系統匣、彈窗全套跟著換，選擇會記住。截圖裡兩套都看得到。",
+      "f3.title": "倒數不會被誤觸重置",
+      "f3.body": "進行中點「專注」或「休息」不會打斷計時；要換階段，先暫停。這一版把這個老問題修掉了。",
+      "f4.title": "關掉視窗，計時照跑",
+      "f4.body": "按 × 只是收進系統匣；托盤右鍵可以暫停、重置、設定開機啟動，或真正結束。",
+      "download.title": "下載 Windows 版",
+      "download.lead": "解壓後直接雙擊，不需要安裝，也不需要管理員權限。整個程式只有一個 exe。",
+      "download.button": "下載 ZIP（Windows）",
+      "download.meta": "v1.0.0 · 74,678 bytes · Windows 10 / 11",
+      "download.shaTitle": "SHA-256",
+      "download.copy": "複製",
+      "download.copied": "已複製",
+      "download.reqTitle": "系統需求",
+      "download.reqBody": "Windows 10 / 11；.NET Framework 4.8（系統內建）。不寫登錄檔，除非你手動開啟「開機啟動」。",
+      "download.license": "授權：免費使用，禁止轉售。",
+      "smart.title": "第一次打開被 Windows 攔住？",
+      "smart.lead": "程式沒有數位簽章，SmartScreen 會提示「Windows 已保護您的電腦」。這不是報毒，是未簽章小工具的常態。",
+      "smart.note": "不放心？先上傳到 VirusTotal 掃一次，或直接閱讀原始碼。",
+      "smart.step1pre": "點",
+      "smart.step1": "更多資訊",
+      "smart.step2pre": "點",
+      "smart.step2": "仍要執行",
+      "smart.step3": "之後就能正常打開，不會再被攔。",
+      "faq.title": "常見問題",
+      "faq.q1": "為什麼沒有安裝檔？",
+      "faq.a1": "這是一個單一 exe 的小工具，解壓即用，不寫入 Program Files，也不需要管理員權限。等之後有數位簽章，再考慮提供安裝版。",
+      "faq.q2": "資料會傳出去嗎？",
+      "faq.a2": "不會。程式不連網、沒有遙測；設定只存在你電腦的 %APPDATA%\\PomodoroGlobal\\settings.ini。",
+      "faq.q3": "支援 Windows 7 嗎？",
+      "faq.a3": "需要 .NET Framework 4.8。Windows 10 1903 以上與 Windows 11 已內建；Windows 7 / 8.1 需自行安裝。",
+      "faq.q4": "可以拿去販售嗎？",
+      "faq.a4": "不行。可自由使用與原樣分享，但不得販售，或作為付費商品、課程、會員福利的一部分。",
+      "footer.tag": "一個小小的專注工具。",
+      "footer.license": "免費使用，禁止轉售",
+      "footer.made": "用 C# 寫成，沒有追蹤、沒有廣告。"
+    },
+    hans: {
+      "brand": "番茄钟",
+      "nav.features": "功能",
+      "nav.download": "下载",
+      "nav.faq": "常见问题",
+      "aria.lang": "切换语言",
+      "lang.hans": "简",
+      "lang.hant": "繁",
+      "popup.alt": "时间到时的置顶弹窗",
+      "meta.title": "番茄钟 — 时间到，让整个桌面都知道",
+      "meta.desc": "一个不用开浏览器的 Windows 番茄钟。全局置顶弹窗、简繁切换、倒计时不会被误触重置。免安装、不联网、免费使用。",
+      "hero.eyebrow": "Windows 10 / 11 · 免安装 · 74 KB",
+      "hero.title": "时间到，",
+      "hero.title2": "让整个桌面都知道。",
+      "hero.desc": "一个不用开浏览器的番茄钟。专注与休息时长自己调，倒计时结束时在最上层弹窗提醒——就算你已经把它缩到系统托盘。",
+      "hero.cta": "下载 Windows 版",
+      "hero.secondary": "查看源代码",
+      "hero.ctaMeta": "v1.0.0 · 74,678 bytes · .zip",
+      "hero.note": "免费使用 · 不联网 · 不收集任何数据",
+      "hero.alt": "番茄钟主界面",
+      "features.title": "不是又一个网页计时器",
+      "features.lead": "它跑在你的桌面上，而不是某个标签页里。关掉窗口、缩到系统托盘，时间照样走，提醒照样来。",
+      "f1.title": "全局置顶弹窗",
+      "f1.body": "时间到时，提醒会出现在所有普通窗口之上；就算缩到系统托盘，也照样弹出来。",
+      "f2.title": "简繁一键切换",
+      "f2.body": "标题、按钮、托盘、弹窗全套跟着换，选择会记住。截图里两套都看得到。",
+      "f3.title": "倒计时不会被误触重置",
+      "f3.body": "进行中点「专注」或「休息」不会打断计时；要换阶段，先暂停。这一版把这个老问题修掉了。",
+      "f4.title": "关掉窗口，计时照跑",
+      "f4.body": "按 × 只是收进系统托盘；托盘右键可以暂停、重置、设置开机启动，或真正退出。",
+      "download.title": "下载 Windows 版",
+      "download.lead": "解压后直接双击，不需要安装，也不需要管理员权限。整个程序只有一个 exe。",
+      "download.button": "下载 ZIP（Windows）",
+      "download.meta": "v1.0.0 · 74,678 bytes · Windows 10 / 11",
+      "download.shaTitle": "SHA-256",
+      "download.copy": "复制",
+      "download.copied": "已复制",
+      "download.reqTitle": "系统需求",
+      "download.reqBody": "Windows 10 / 11；.NET Framework 4.8（系统自带）。不写注册表，除非你手动开启「开机启动」。",
+      "download.license": "授权：免费使用，禁止转售。",
+      "smart.title": "第一次打开被 Windows 拦住？",
+      "smart.lead": "程序没有数字签名，SmartScreen 会提示「Windows 已保护你的电脑」。这不是报毒，是未签名小工具的常态。",
+      "smart.note": "不放心？先上传到 VirusTotal 扫一次，或直接阅读源代码。",
+      "smart.step1pre": "点",
+      "smart.step1": "更多信息",
+      "smart.step2pre": "点",
+      "smart.step2": "仍要运行",
+      "smart.step3": "之后就能正常打开，不会再被拦。",
+      "faq.title": "常见问题",
+      "faq.q1": "为什么没有安装包？",
+      "faq.a1": "这是一个单一 exe 的小工具，解压即用，不写入 Program Files，也不需要管理员权限。等之后有数字签名，再考虑提供安装版。",
+      "faq.q2": "数据会传出去吗？",
+      "faq.a2": "不会。程序不联网、没有遥测；设置只存在你电脑的 %APPDATA%\\PomodoroGlobal\\settings.ini。",
+      "faq.q3": "支持 Windows 7 吗？",
+      "faq.a3": "需要 .NET Framework 4.8。Windows 10 1903 以上与 Windows 11 已内置；Windows 7 / 8.1 需自行安装。",
+      "faq.q4": "可以拿去售卖吗？",
+      "faq.a4": "不可以。可自由使用与原样分享，但不得销售，或作为付费商品、课程、会员福利的一部分。",
+      "footer.tag": "一个小小的专注工具。",
+      "footer.license": "免费使用，禁止转售",
+      "footer.made": "用 C# 写成，没有追踪、没有广告。"
+    }
+  };
+
+  var current = "hant";
+  try {
+    var saved = localStorage.getItem("pomo-site-lang");
+    if (saved === "hans" || saved === "hant") current = saved;
+  } catch (e) {}
+
+  var heroShot = document.getElementById("heroShot");
+  var buttons = document.querySelectorAll("[data-lang]");
+
+  function t(key) {
+    var dict = I18N[current] || I18N.hant;
+    return Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : key;
+  }
+
+  function applyLang(lang) {
+    current = lang;
+    document.documentElement.lang = lang === "hant" ? "zh-Hant" : "zh-Hans";
+    document.title = t("meta.title");
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute("content", t("meta.desc"));
+
+    document.querySelectorAll("[data-i18n]").forEach(function (el) {
+      var key = el.getAttribute("data-i18n");
+      el.textContent = t(key);
+    });
+    document.querySelectorAll("[data-i18n-alt]").forEach(function (el) {
+      el.setAttribute("alt", t(el.getAttribute("data-i18n-alt")));
+    });
+    document.querySelectorAll("[data-i18n-aria]").forEach(function (el) {
+      el.setAttribute("aria-label", t(el.getAttribute("data-i18n-aria")));
+    });
+
+    buttons.forEach(function (btn) {
+      var code = btn.getAttribute("data-lang");
+      btn.textContent = code === "hans" ? t("lang.hans") : t("lang.hant");
+      btn.setAttribute("aria-pressed", code === lang ? "true" : "false");
+    });
+
+    if (heroShot) {
+      heroShot.src = lang === "hant" ? "assets/main-window-hant.png" : "assets/main-window-hans.png";
+    }
+
+    try { localStorage.setItem("pomo-site-lang", lang); } catch (e) {}
+  }
+
+  buttons.forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      applyLang(btn.getAttribute("data-lang"));
+    });
+  });
+
+  document.querySelectorAll("#downloadBtn, #downloadBtn2").forEach(function (a) {
+    a.setAttribute("href", DOWNLOAD_URL);
+  });
+
+  var copyBtn = document.getElementById("copySha");
+  var copyState = document.getElementById("copyState");
+  var copyTimer = null;
+
+  function flashCopy() {
+    if (!copyState) return;
+    copyState.textContent = t("download.copied");
+    if (copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () {
+      copyState.textContent = "";
+    }, 1800);
+  }
+
+  if (copyBtn) {
+    copyBtn.addEventListener("click", function () {
+      var done = function () { flashCopy(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(SHA256).then(done, function () {
+          fallbackCopy(SHA256);
+          done();
+        });
+      } else {
+        fallbackCopy(SHA256);
+        done();
+      }
+    });
+  }
+
+  function fallbackCopy(text) {
+    var area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.left = "-9999px";
+    document.body.appendChild(area);
+    area.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(area);
+  }
+
+  applyLang(current);
+})();
+</script>
+</body>
+</html>
