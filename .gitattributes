@@ -1,0 +1,10 @@
+# Keep text files reviewable, binaries untouched.
+* text=auto
+*.cs text eol=crlf
+*.md text eol=crlf
+*.ps1 text eol=crlf
+*.txt text eol=crlf
+*.png binary
+*.ico binary
+*.exe binary
+*.zip binary
