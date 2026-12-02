@@ -42,6 +42,8 @@
 - `Program.cs` — 入口、单实例、DPI
 - `Pomodoro.ico` / `Pomodoro.png` — 图标
 - `build.ps1` — 重新编译
+- `installer/pomodoro.iss` — 可选安装版脚本（Inno Setup 6）
+- `docs/` — 下载页（GitHub Pages 来源）
 - `preview/` — 界面截图
 
 ## 重新编译
@@ -61,6 +63,15 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 把 `PomodoroGlobal.exe`、`使用說明.txt`、`LICENSE` 压成 zip，上传到 GitHub Releases 即可。
 `dist/` 已被 `.gitignore` 排除，发布包不要提交进仓库。
+
+安装版（可选）：
+
+```powershell
+# 需要先安装 Inno Setup 6，然后把 ISCC.exe 加到 PATH
+ISCC.exe installer\pomodoro.iss
+```
+
+输出 `dist\PomodoroGlobal-Setup-v1.0.0.exe`，安装到用户目录，不需要管理员权限。
 
 ## 授权
 

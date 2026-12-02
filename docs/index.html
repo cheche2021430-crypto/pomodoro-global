@@ -355,6 +355,17 @@
     color: #a99f92 !important;
     font-variant-numeric: tabular-nums;
   }
+  .alt-download {
+    margin: 9px 0 0 !important;
+    font-size: 12px !important;
+  }
+  .alt-download a {
+    color: #cfc6ba;
+    text-decoration: none;
+    border-bottom: 1px solid #4a4339;
+    padding-bottom: 1px;
+  }
+  .alt-download a:hover { color: #fff; border-bottom-color: #a99f92; }
   .download-main { min-width: 0; }
   .download-side {
     border-left: 1px solid #3a342c;
@@ -683,6 +694,7 @@
           <span data-i18n="download.button">下載 ZIP（Windows）</span>
         </a>
         <p class="download-meta" data-i18n="download.meta">v1.0.0 · 74,678 bytes · Windows 10 / 11</p>
+        <p class="alt-download"><a id="setupBtn" href="https://github.com/cheche2021430-crypto/pomodoro-global/releases/download/v1.0.0/PomodoroGlobal-Setup-v1.0.0.exe" data-i18n="download.setup">偏好安裝版？下載 Setup.exe（含開始選單與反安裝）</a></p>
       </div>
 
       <div class="download-side">
@@ -726,8 +738,8 @@
     <h2 data-i18n="faq.title">常見問題</h2>
 
     <details>
-      <summary data-i18n="faq.q1">為什麼沒有安裝檔？</summary>
-      <p data-i18n="faq.a1">這是一個單一 exe 的小工具，解壓即用，不寫入 Program Files，也不需要管理員權限。等之後有數位簽章，再考慮提供安裝版。</p>
+      <summary data-i18n="faq.q1">應該下載 ZIP 還是安裝版？</summary>
+      <p data-i18n="faq.a1">ZIP 是免安裝版，解壓就能用，最簡單；安裝版會放到使用者目錄，建立開始選單與反安裝，適合想長期使用的人。兩者功能相同。</p>
     </details>
     <details>
       <summary data-i18n="faq.q2">資料會傳出去嗎？</summary>
@@ -770,6 +782,7 @@
   // 換成你自己的下載位址即可（例如 "/download/PomodoroGlobal-latest-win.zip"）。
   // 換版本時，記得同步更新 SHA-256、版本號與檔案大小。
   var DOWNLOAD_URL = "https://github.com/cheche2021430-crypto/pomodoro-global/releases/download/v1.0.0/PomodoroGlobal-v1.0.0-win.zip";
+  var SETUP_URL = "https://github.com/cheche2021430-crypto/pomodoro-global/releases/download/v1.0.0/PomodoroGlobal-Setup-v1.0.0.exe";
   var SHA256 = "b4d6e2362903a98dd7ccc62357f6f4ef2c62763e5e303ff9d8f560bea55aeb36";
 
   var I18N = {
@@ -807,6 +820,7 @@
       "download.lead": "解壓後直接雙擊，不需要安裝，也不需要管理員權限。整個程式只有一個 exe。",
       "download.button": "下載 ZIP（Windows）",
       "download.meta": "v1.0.0 · 74,678 bytes · Windows 10 / 11",
+      "download.setup": "偏好安裝版？下載 Setup.exe（含開始選單與反安裝）",
       "download.shaTitle": "SHA-256",
       "download.copy": "複製",
       "download.copied": "已複製",
@@ -822,8 +836,8 @@
       "smart.step2": "仍要執行",
       "smart.step3": "之後就能正常打開，不會再被攔。",
       "faq.title": "常見問題",
-      "faq.q1": "為什麼沒有安裝檔？",
-      "faq.a1": "這是一個單一 exe 的小工具，解壓即用，不寫入 Program Files，也不需要管理員權限。等之後有數位簽章，再考慮提供安裝版。",
+      "faq.q1": "應該下載 ZIP 還是安裝版？",
+      "faq.a1": "ZIP 是免安裝版，解壓就能用，最簡單；安裝版會放到使用者目錄，建立開始選單與反安裝，適合想長期使用的人。兩者功能相同。",
       "faq.q2": "資料會傳出去嗎？",
       "faq.a2": "不會。程式不連網、沒有遙測；設定只存在你電腦的 %APPDATA%\\PomodoroGlobal\\settings.ini。",
       "faq.q3": "支援 Windows 7 嗎？",
@@ -868,6 +882,7 @@
       "download.lead": "解压后直接双击，不需要安装，也不需要管理员权限。整个程序只有一个 exe。",
       "download.button": "下载 ZIP（Windows）",
       "download.meta": "v1.0.0 · 74,678 bytes · Windows 10 / 11",
+      "download.setup": "偏好安装版？下载 Setup.exe（含开始菜单与卸载）",
       "download.shaTitle": "SHA-256",
       "download.copy": "复制",
       "download.copied": "已复制",
@@ -883,8 +898,8 @@
       "smart.step2": "仍要运行",
       "smart.step3": "之后就能正常打开，不会再被拦。",
       "faq.title": "常见问题",
-      "faq.q1": "为什么没有安装包？",
-      "faq.a1": "这是一个单一 exe 的小工具，解压即用，不写入 Program Files，也不需要管理员权限。等之后有数字签名，再考虑提供安装版。",
+      "faq.q1": "应该下载 ZIP 还是安装版？",
+      "faq.a1": "ZIP 是免安装版，解压就能用，最简单；安装版会放到用户目录，创建开始菜单与卸载，适合想长期使用的人。两者功能相同。",
       "faq.q2": "数据会传出去吗？",
       "faq.a2": "不会。程序不联网、没有遥测；设置只存在你电脑的 %APPDATA%\\PomodoroGlobal\\settings.ini。",
       "faq.q3": "支持 Windows 7 吗？",
@@ -951,6 +966,8 @@
   document.querySelectorAll("#downloadBtn, #downloadBtn2").forEach(function (a) {
     a.setAttribute("href", DOWNLOAD_URL);
   });
+  var setupBtn = document.getElementById("setupBtn");
+  if (setupBtn) setupBtn.setAttribute("href", SETUP_URL);
 
   var copyBtn = document.getElementById("copySha");
   var copyState = document.getElementById("copyState");

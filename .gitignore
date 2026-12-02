@@ -15,3 +15,6 @@ desktop.ini
 
 # Local publishing notes (not part of the public repo)
 發布指南.md
+
+# Installer test output
+installer-test/
