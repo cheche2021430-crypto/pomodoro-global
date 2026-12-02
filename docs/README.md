@@ -38,6 +38,36 @@ python -m http.server 8080
 
 如果你把 repo 改名，記得同步 `index.html` 裡的 GitHub 連結（共 4 處）。
 
+## 同時保留 GitHub Pages 與自己的網域
+
+可以。但**不要**把自訂網域直接綁在 GitHub Pages 上：GitHub 會把 `github.io/...` 轉址到你的自訂網域，兩邊就不是獨立入口了。
+
+建議架構：
+
+- **GitHub Pages**：保留現在的 `github.io/pomodoro-global/`，當鏡像／備援
+- **Cloudflare Pages**：接同一個 repo，輸出目錄填 `docs`，綁你的網域當主站
+
+兩邊都從 `main` 自動部署，推一次更新兩邊。
+
+### Cloudflare Pages 步驟
+
+1. Cloudflare Dashboard → Workers & Pages → Create → Pages → Connect to Git
+2. 選 `pomodoro-global` repo
+3. Build command 留空；Build output directory 填 `docs`
+4. 部署完成後到 **Custom domains** 加 `pomodoro.你的網域`
+5. 網域也在 Cloudflare 的話 DNS 會自動加；不在的話照指示加 CNAME 到 `<project>.pages.dev`
+6. 之後每次 `git push`，GitHub Pages 與 Cloudflare Pages 都會重建
+
+### 上線後要改
+
+- `docs/index.html` 的 `<link rel="canonical">` 改成你的網址（現在指向 github.io）
+- 若你的網域是 apex（`example.com`）且已經有別的網站，請用子網域 `pomodoro.example.com`
+- `_headers` 已放在 `docs/`，Cloudflare Pages 與 Netlify 會自動套用安全標頭；GitHub Pages 會忽略它
+
+### 只想用 GitHub Pages + 自訂網域
+
+那就相反：在 repo Settings → Pages 設 Custom domain，並加 `docs/CNAME`。這樣 `github.io` 會轉址到自訂網域，不能同時保留兩個獨立入口。適合「只要一個正式網址」的情況。
+
 ## 建議補上的東西
 
 - 一張**真實的 SmartScreen 截圖**：在乾淨的 Windows 上執行下載後的 exe，拍下「Windows 已保護您的電腦」畫面，放到 `assets/smartscreen.png`，在 03 區塊補一個 `<img>`。這比文字更有說服力。
